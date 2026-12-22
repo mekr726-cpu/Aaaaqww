@@ -10,24 +10,46 @@ on:
 jobs:
   build:
     name: Build Android APK
-    runs-on: ubuntu-latest
-
-    container:
-      image: barichello/godot-ci:4.3.0
+    runs-on: ubuntu-22.04
 
     steps:
-      - name: Download Game Source
+      - name: Checkout Game
         uses: actions/checkout@v4
 
-      - name: Prepare Build
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Packages
+        run: |
+          sdkmanager "platform-tools"
+          sdkmanager "platforms;android-34"
+          sdkmanager "build-tools;34.0.0"
+          sdkmanager "ndk;23.2.8568313"
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Prepare Project
         run: |
           mkdir -p build
-
-      - name: Import Game
-        run: |
           godot --headless --editor --path . --quit
 
-      - name: Build Android APK
+      - name: Install Android Build Template
+        run: |
+          godot --headless --path . \
+          --install-android-build-template
+
+      - name: Build APK
         run: |
           godot --headless --path . \
           --export-debug "Android" \
@@ -36,7 +58,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NeonStrike-Android
+          name: NeonStrike-Android-APK
           path: build/NeonStrike.apk
           if-no-files-found: error
           retention-days: 14
